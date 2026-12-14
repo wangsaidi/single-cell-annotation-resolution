@@ -44,6 +44,24 @@ class TestCeilings(unittest.TestCase):
             expected = tuple(map(max, zip(*scores)))
             self.assertEqual(expected, (result["max_matches"], result["balanced_accuracy"]))
             self.assertEqual(expected in scores, result["joint_optimum"])
+            self.assertEqual(max(scores)[1], result["max_ba_at_max_accuracy"])
+            self.assertEqual(Fraction(max((ba, m) for m, ba in scores)[1], sum(map(sum, rows))),
+                             result["max_accuracy_at_max_ba"])
+            self.assertEqual(result["ba_loss_pp"] == 0, result["joint_optimum"])
+            self.assertEqual(result["accuracy_loss_pp"] == 0, result["joint_optimum"])
+
+    def test_accuracy_tie_allows_joint_optimum(self):
+        result = ceilings([[2, 2], [3, 0]])
+        self.assertEqual(result["incompatible_states"], 0)
+        self.assertEqual(result["max_ba_at_max_accuracy"], result["balanced_accuracy"])
+
+    def test_conflict_and_abstention(self):
+        result = ceilings([[2, 1], [8, 0]], [[0, 1], []])
+        self.assertEqual(result["incompatible_states"], 1)
+        self.assertEqual(result["max_ba_at_max_accuracy"], Fraction(1, 10))
+        self.assertEqual(result["max_accuracy_at_max_ba"], Fraction(1, 11))
+        self.assertEqual(result["ba_loss_pp"], 40)
+        self.assertEqual(result["accuracy_loss_pp"], Fraction(100, 11))
 
     def test_invalid_inputs(self):
         for bad in ([], [[0]], [[1, 0]], [[0, 0], [1, 2]], [[1], [1, 2]],

@@ -198,16 +198,16 @@ def panel_a(p,a):
 
 def panel_b(p,b):
     ari,num,k,diff=b
-    p.title("b","Agreement with reference cell types","Arcs and decimals   ARI      ·      Bold integers   distinct outputs      ·      K   reference types")
+    p.title("b","Reference agreement and limits","Arcs and decimals   ARI      ·      Bold integers   distinct outputs      ·      K   reference types")
     p.header(3,17.4,"b1","Reference ARI and output counts")
-    p.header(385,17.4,"b2","Within-group ΔARI")
+
     x0=54; dx=(379-x0)/8; top=39; dy=8.68
     p.t(3,26,"Group",5.6,MUTED)
     p.t(17.6,34,"Workflow",5.8,INK,bold=True)
     for i,ds in enumerate(DS):
         x=x0+i*dx
         if ds=="IFNB":p.box(x+.3,22,dx-.6,87.6,"#DFEFED",.5)
-        p.t(x+dx/2,26,ds,5.9,INK,"center",True)
+        p.t(x+dx/2,26,f"{i+1}  {ds}",5.55,INK,"center",True)
         p.t(x+dx/2,33.4,f"K = {k[i]}",5.8,MUTED,"center")
     for i,m in enumerate(METHODS):
         y=top+i*dy
@@ -221,23 +221,12 @@ def panel_b(p,b):
             p.arc(x+5,y+dy/2,ari[i,j],CM[i],3.22)
             p.t(x+17.9,y+dy/2,f"{ari[i,j]:.3f}",5.8,INK,"center")
             p.t(x+33.8,y+dy/2,num[i,j],6.15,INK,"center",True)
-    p.box(381,15,.5,94,RULE)
-    cx,cy=434,62
-    p.t(cx,26,"Second minus first",5.9,MUTED,"center")
-    assert abs(diff).max()<=.8
-    for j in range(4):
-        a=-90+90*j
-        rad=np.deg2rad(a+45)
-        for i in range(8):
-            y=5+(i+1)*3.25
-            p.wedge(cx,cy,y,a+.65,a+89.35,3.08,DELTA(.5+diff[j,i]/1.6))
-        p.t(cx+42*np.cos(rad),cy+42*np.sin(rad),"ABCD"[j],7.1,INK,"center",True)
-    for rr in (21.25,24.5):p.ax.add_patch(Circle((cx,cy),rr,ec=MUTED,fc="none",lw=.32,zorder=4))
-    p.t(cx,cy,"Δ",6.5,INK,"center",True)
-    p.gradient(407,98,54,DELTA)
-    p.t(404,98,"−0.8",5.6,MUTED,"right")
-    p.t(464,98,"+0.8",5.6,MUTED)
-    p.t(cx,105.2,"0",5.6,MUTED,"center")
+    p.box(380,15,.5,94,RULE)
+    import sys
+    sys.path.insert(0, str(ROOT.parent))
+    from current_panels import contrast_panel
+    contrast_panel(p, METHODS, evidence.DS, fg, ROOT)
+
 
 def pct(f):
     if f in (0,1):return str(int(f*100))

@@ -52,31 +52,11 @@ nice={'Baron_mouse':'Mouse Baron','B_cell':'B cell','T_cell':'T cell','activated
 'CD56+ NK':'CD56 NK','CD8+/CD45RA+ Naive Cytotoxic':'CD8 naïve T','CD8+ Cytotoxic T':'CD8 cytotoxic T',
 'CD4 Naive T':'CD4 naïve T','CD4 Memory T':'CD4 memory T','T activated':'Activated T','B Activated':'Activated B'}
 def name(t):return nice.get(t,t)
-heading(0,'A','Individual predictions of ACTINN and CellTypist','8 datasets   ·   6,785 matched cells')
-a=panel('a1',3,15,245,83,'One square per cell')
-n=E.folds.sum(axis=1).to_numpy()
-dst=E.folds.sum(axis=0).to_numpy()
-h=np.maximum(7.9,np.ceil(n/129)*.7)
-gap=(71-h.sum())/7
-top=11+np.r_[0,np.cumsum(h[:-1]+gap)]
-scale=.8*min(h/n)
-fg=(71-sum(dst)*scale)/4
-pos=11+np.r_[0,np.cumsum(dst[:-1]*scale+fg)]
-for j,(nr,yc) in enumerate(zip(dst,pos)):
- rect(a,200,yc,2.7,nr*scale,foldcl[j])
- text(a,206,yc+nr*scale/2,f'Fold {j+1}',5.8,ink)
- text(a,245,yc+nr*scale/2,f'{nr:,}',5.8,ink,'right',True)
-for i,d in enumerate(E.ds):
- y=top[i]+h[i]/2
- text(a,0,y,name(d),5.85)
- g=E.x[E.x.dataset==d].sort_values(['fold','cell_id'])
- j=np.arange(len(g))
- a.scatter(42+(j%129)*.82,y+(j//129-j.max()//129*.5)*.7,c=np.array(foldcl)[g.fold.values-1],marker='s',s=.64**2,lw=0)
- t=y-scale*n[i]/2
- rect(a,150,t,1.7,n[i]*scale,bandcl[i])
- for j,v in enumerate(E.folds.loc[d]):
-  ribbon(a,151.7,200,t,pos[j],v*scale,bandcl[i],.61)
-  t+=v*scale;pos[j]+=v*scale
+heading(0,'A','ACTINN and CellTypist predictions',f'{len(E.ds)} datasets   ·   {len(E.x):,} matched cells')
+from current_panels import error_panel
+a=panel('a1',3,15,245,83)
+text(a,192,4,'Change at each step (cells)',5.9,sub,'center',True)
+error_panel(a,text,rect,rule,name,E.voting)
 a=panel('a2',255,15,229,83,'F1 contours   0.50 and 0.80')
 a.text(3,45,'Precision (%)',ha='center',va='center',fontsize=6,color=sub,rotation=90,rotation_mode='anchor')
 for j,(m,l,clr,mk) in enumerate([('actinn','ACTINN',blue,'o'),('raw','CellTypist',orange,'D')]):

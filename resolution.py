@@ -30,7 +30,8 @@ def ceilings(counts, allowed=None):
         allowed = [range(k)] * len(rows)
     matches = 0
     balanced = Fraction()
-    joint = True
+    incompatible = best_matches_at_ba = 0
+    best_ba_at_matches = Fraction()
     for row, labels in zip(rows, allowed, strict=True):
         options = set(labels)
         if not options:
@@ -40,7 +41,11 @@ def ceilings(counts, allowed=None):
         weighted = {i: Fraction(row[i], k * totals[i]) for i in options}
         best = max(row[i] for i in options)
         best_weighted = max(weighted.values())
-        joint &= any(row[i] == best and weighted[i] == best_weighted for i in options)
+        # Optimise the secondary score only over ties on the primary score.
+        ba_at_best = max(weighted[i] for i in options if row[i] == best)
+        best_ba_at_matches += ba_at_best
+        best_matches_at_ba += max(row[i] for i in options if weighted[i] == best_weighted)
+        incompatible += int(ba_at_best < best_weighted)
         matches += best
         balanced += best_weighted
     return {
@@ -49,7 +54,12 @@ def ceilings(counts, allowed=None):
         "min_errors": sum(totals) - matches,
         "accuracy": Fraction(matches, sum(totals)),
         "balanced_accuracy": balanced,
-        "joint_optimum": joint,
+        "joint_optimum": incompatible == 0,
+        "incompatible_states": incompatible,
+        "max_ba_at_max_accuracy": best_ba_at_matches,
+        "max_accuracy_at_max_ba": Fraction(best_matches_at_ba, sum(totals)),
+        "ba_loss_pp": 100 * (balanced - best_ba_at_matches),
+        "accuracy_loss_pp": Fraction(100 * (matches - best_matches_at_ba), sum(totals)),
     }
 
 

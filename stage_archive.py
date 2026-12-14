@@ -61,7 +61,11 @@ def stage(archive, destination):
     scripts = sorted(WORKFLOWS.rglob("*.py"))
     for script in scripts:
         safe_write(destination, script.relative_to(WORKFLOWS), script.read_bytes())
-    print(f"Staged {len(verified)} private inputs and {len(scripts)} scripts in {destination}")
+    for filename in ("resolution.py", "matched_bounds.py"):
+        safe_write(destination, "figures/" + filename, (ROOT / filename).read_bytes())
+    from workflows.figures.current_panels import update_metadata
+    update_metadata(destination / "figures")
+    print(f"Staged {len(verified)} private inputs and {len(scripts) + 2} scripts in {destination}")
 
 
 if __name__ == "__main__":

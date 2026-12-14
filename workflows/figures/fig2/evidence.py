@@ -4,12 +4,15 @@ import pandas as pd
 import numpy as np
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
 root=Path(__file__).resolve().parent
+import sys
+sys.path.insert(0, str(root.parent))
+from current_panels import voting_table
 D=root/'data'
 S=root/'source_data'
 S.mkdir(exist_ok=True)
 matrix=pd.read_csv(root/'metadata'/'claim_to_evidence_matrix.tsv',sep='\t')
 assert matrix.shape==(14,85)
-assert (matrix.counts_toward_evidence_panel_target=='yes').sum()==12
+assert (matrix.counts_toward_evidence_panel_target=='yes').sum()==13
 x=pd.read_csv(D/'cells.csv.gz',dtype={'cell_id':str},keep_default_na=False)
 archive=pd.read_csv(D/'summary.csv')
 ds=archive.dataset.tolist()
@@ -34,7 +37,8 @@ for row in archive.itertuples():
  assert len(part)==row.n_test_cells
  assert part.pair.value_counts().reindex(range(4),fill_value=0).tolist()==[row.both_correct,row.only_first_correct,row.only_second_correct,row.neither_correct]
 folds=pd.crosstab(x.dataset,x.fold).loc[ds]
-export('a1',folds.reset_index())
+voting = voting_table(root.parent, ds)
+export('a1', voting.reset_index())
 types=[]
 for (d,t),g in x.groupby(['dataset','truth']):
  for k in ['actinn','raw']:
