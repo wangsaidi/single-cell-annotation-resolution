@@ -42,7 +42,35 @@ The checker reads saved Excel values and never writes to the workbook. It accept
 | S7D | Count workflow and dataset combinations without a joint optimum. Check both losses in percentage points. |
 | S7F and S7G | Compare unrestricted and candidate-restricted ceilings before and after projection onto two subtypes. |
 
-The workbook permits internal consistency checks. Recovering the actual counts for every reference class within each output state requires the separate cell records. With `--staged`, the checker reconstructs both objectives and the voting limits from these records using exact fractions. The earliest workbook predates the pooled vote calculation. For that layout, the pooled minimum is available only with `--staged`.
+The extended workbook includes coded, nonzero state-by-type counts. With those sections, run the additional checks from the same directory.
+
+```sh
+python -B audit_sensitivity.py "/path/to/Supplementary Tables.xlsx"
+```
+
+* S7H–J reconstructs the constrained optima, including ties, forced abstentions and a loss budget of floor(N/100) matches. It also checks the conditional expectation for finite subdivisions of a two-type comparison.
+* S7L–M recomputes the adjusted Rand indices, the bounds based on coassignment frequencies and all eligible pairings. Changed rows replace the corresponding baseline counts.
+* S7N–O checks how withholding each target label changes assignments for a fixed report. The block histogram separates singletons, ties at the maximum and one-vote leads. S7P checks the accounting for unsupported outputs. Reproducing split-specific outcomes requires the separate records.
+* S4F–N checks count totals and directly standardised fractions against the aggregate strata. Recomputing the profile projections requires the original expression archive.
+
+The main checker also accepts `--staged` to reconstruct the optima and voting limits from locally staged records. Older workbook editions may lack the additional counts.
+
+## Repeat the fixed-report and expression analyses
+
+Install the dependencies in `requirements.txt` and follow [the archive instructions](REPRODUCE.md) to create a local staged directory. These commands do not send data to a remote service or fit the original classifiers.
+
+```sh
+python -B pairing.py --staged STAGED --out outputs/pairing
+python -B pairing.py --counts outputs/pairing/counts.csv --out outputs/recheck
+python -B check_transfer.py --staged STAGED --out outputs/transfer
+python -B paired_profiles.py --root BENCHMARK_COLLECTION --out outputs/profiles
+```
+
+The first command uses staged inputs 2 and 6. The second repeats the ranking from aggregate dyad counts alone. The third compares predictions from inputs 2 through 6, holds out reference labels within evaluation folds and checks reciprocal splits. The fixed cell reports can still depend on shared query expression or clusters. No donor-level validation is implied.
+
+For the fourth command, set `BENCHMARK_COLLECTION` to the **separate** local collection containing the original `01_*` and `02_*` directories. This needs the scANVI predictions and fold archives, scSorter predictions, dataset registry and marker archive, and the scCATCH count adapter archive. Use `--archive PATH` to specify the adapter tarball. The script checks the reconstructed matrix hashes before comparing test profiles with training means. Removing a marker list does not remove all features used by the annotation workflows.
+
+The public repository contains code and documentation. The workbook, individual records and expression archives are external inputs. Run the checks without Python's optimisation flag. Keep generated tables local until their sharing conditions have been checked.
 
 ## Draw supplementary figures
 
