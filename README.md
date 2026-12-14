@@ -63,12 +63,15 @@ Install the dependencies in `requirements.txt` and follow [the archive instructi
 python -B pairing.py --staged STAGED --out outputs/pairing
 python -B pairing.py --counts outputs/pairing/counts.csv --out outputs/recheck
 python -B check_transfer.py --staged STAGED --out outputs/transfer
+python -B monocyte_projection.py --staged STAGED
 python -B paired_profiles.py --root BENCHMARK_COLLECTION --out outputs/profiles
 ```
 
 The first command uses staged inputs 2 and 6. The second repeats the ranking from aggregate dyad counts alone. The third compares predictions from inputs 2 through 6, holds out reference labels within evaluation folds and checks reciprocal splits. The fixed cell reports can still depend on shared query expression or clusters. No donor-level validation is implied.
 
-For the fourth command, set `BENCHMARK_COLLECTION` to the **separate** local collection containing the original `01_*` and `02_*` directories. This needs the scANVI predictions and fold archives, scSorter predictions, dataset registry and marker archive, and the scCATCH count adapter archive. Use `--archive PATH` to specify the adapter tarball. The script checks the reconstructed matrix hashes before comparing test profiles with training means. Removing a marker list does not remove all features used by the annotation workflows.
+The fourth command restricts the comparison to reference monocytes within the matched IFNB subset. It compares complete AUCell candidate sets with the two subtype indicators on identical cells. The ceiling is computed both pooled and by fold. Withholding a reference label uses only other labels within that fold. Unseen outputs trigger abstention, the calibration majority or, for a complete set, a second lookup using only the two indicators. A second lookup with no remaining support also abstains. All results are conditional on monocyte membership.
+
+For the fifth command, set `BENCHMARK_COLLECTION` to the **separate** local collection containing the original `01_*` and `02_*` directories. This needs the scANVI predictions and fold archives, scSorter predictions, dataset registry and marker archive, and the scCATCH count adapter archive. Use `--archive PATH` to specify the adapter tarball. The script checks the reconstructed matrix hashes before comparing test profiles with training means. Removing a marker list does not remove all features used by the annotation workflows.
 
 The public repository contains code and documentation. The workbook, individual records and expression archives are external inputs. Run the checks without Python's optimisation flag. Keep generated tables local until their sharing conditions have been checked.
 
