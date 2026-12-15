@@ -1,5 +1,7 @@
 # Reproducing the archived comparisons
 
+For the V49 workbook checks and final figure layouts, start with the [quick start](README.md#v49-companion-code). The commands below describe the archived analyses and earlier figure outputs. The original Figure 1 drawing script uses the Arial and Cambria font files in the Windows Fonts directory. Its optional Visio export also requires a local Visio installation and `python -m pip install pywin32==312` on Windows.
+
 The `workflows` directory contains the analysis and drawing scripts for the study. It does not contain the private author archive, source benchmark, prediction records, expression values, manuscript, or publication artwork. The scripts check expected cohort sizes and aggregate results. Some fixed annotations, ordering rules and thresholds are specific to these cohorts.
 
 Use the steps below only if you have a local copy of the author archive. The archive remains private. Do not commit it, the staged directory, the plot exports, or any of the regenerated source tables. The scripts work offline once their Python dependencies are installed. They use saved outputs and make no live language model calls.

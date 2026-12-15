@@ -2,7 +2,52 @@
 
 This repository contains reusable code for comparing cell-type annotations in single-cell RNA sequencing. It evaluates cluster votes and marker sets and computes conditional limits on agreement with reference categories.
 
-## Start with the mathematical check
+## V49 companion code
+
+This source distribution extends [commit 7db465174c](https://github.com/wangsaidi/single-cell-annotation-resolution/commit/7db465174c95078d97645cfb948686d0ed09f6c0), the revision cited in the manuscript. It adds workbook checks, the final figure layouts and an optional image comparison. The extra files are specific to this distribution. The source archive contains no manuscript files, study data or artwork.
+
+### Check the tables
+
+Extract the four submission files into a folder named `submission` beside the extracted code folder. Run the commands from the folder containing this README. You can substitute your own paths. Keep Python assertions enabled.
+
+```sh
+python -m pip install openpyxl==3.1.5
+python -X utf8 -B -m unittest
+python -X utf8 -B check_tables.py "../submission/Supplementary Tables.xlsx"
+python -X utf8 -B audit_sensitivity.py "../submission/Supplementary Tables.xlsx"
+python -X utf8 -B verify_v49.py "../submission/Supplementary Tables.xlsx"
+```
+
+`verify_v49.py` reads named ranges across all eight sheets and prints a JSON summary. It checks selected results, including the conflict between the two objectives, the IFNB monocyte comparison and the scGate counts. An unrestricted ceiling uses the reference labels for the evaluated cells. Keep this quantity separate from observed matches and from held-out relabelling results. The latter condition on the existing outputs and, for the monocyte analysis, on known membership in that population.
+
+### Render the final figures
+
+The plotting environment used Windows, Python 3.14.4 and Arial. Use an empty output directory outside this repository for each run.
+
+```sh
+python -m pip install -r requirements.txt
+python -X utf8 -B render_v49.py --book "../submission/Supplementary Tables.xlsx" --out ../plots
+python -X utf8 -B compare_figures.py --docs ../submission --figures ../plots/figures
+```
+
+| Figures | Required inputs | What the command does |
+| --- | --- | --- |
+| S1–S6 and S8 | Supplementary Tables.xlsx | Extracts the source tables and draws seven figures. Use `--only S3 S4` for a subset. |
+| S7 | Workbook and either `--clusters FILE` or `--staged DIR` | Uses both names and ordered marker lists for the matched clusters. See the [input schema](REPRODUCE.md#setup). |
+| 1–6 | `--masters DIR` containing `Figure_1.pdf` through `Figure_6.pdf`, `Figure_1.svg` and `Figure_1.vsdx` | Applies the final layouts to the approved vector masters. This step does not rerun the annotation models. |
+
+If the additional inputs are available locally, use the following commands after [staging the archive](REPRODUCE.md#setup).
+
+```sh
+python -X utf8 -B render_v49.py --book "../submission/Supplementary Tables.xlsx" --staged ../annotation-run --masters ../masters --out ../all-plots
+python -X utf8 -B compare_figures.py --docs ../submission --figures ../all-plots/figures --all
+```
+
+The optional comparison checks SHA-256 hashes against the PNGs embedded in the original Word files. Without `--all` it checks the images present in the output folder. Font substitutions, a different rendering environment or Word image recompression can change the bytes. Check numerical agreement separately with the workbook scripts. Keep all generated files, paired records and vector masters outside the repository.
+
+## Calculation details and archived workflows
+
+### Start with the mathematical check
 
 The core calculation needs Python 3.10 or later and uses the standard library.
 
@@ -75,7 +120,9 @@ For the fifth command, set `BENCHMARK_COLLECTION` to the **separate** local coll
 
 The public repository contains code and documentation. The workbook, individual records and expression archives are external inputs. Run the checks without Python's optimisation flag. Keep generated tables local until their sharing conditions have been checked.
 
-## Draw supplementary figures
+## Earlier supplementary plots
+
+Use `render_v49.py` above for the manuscript layouts. The command below retains the earlier plotting workflow.
 
 Install the plotting dependencies from `requirements.txt`. This command produces Figures S3–S6 and S8 and the underlying summary CSV files in a separate directory.
 

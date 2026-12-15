@@ -25,6 +25,7 @@ extra = parser.add_mutually_exclusive_group()
 extra.add_argument("--clusters", type=Path, help="Paired cluster audit CSV for S7")
 extra.add_argument("--staged", type=Path, help="Directory created by stage_archive.py")
 parser.add_argument("--only", nargs="+", choices=figures)
+parser.add_argument("--source-only", action="store_true", help="Write only aggregate CSVs for the final layouts.")
 args = parser.parse_args()
 has_audit = args.clusters or args.staged
 if not args.only:
@@ -204,6 +205,8 @@ try:
     all_data = {k: builders[k]() for k in args.only}
 finally:
     w.close()
+if args.source_only:
+    raise SystemExit(0)
 
 
 ink='#192D40';dim='#506579';line='#A9BDCB';grid='#DEE7ED';blue='#175880';purple='#76508E';teal='#00766C';red='#B54822';orange='#AF5A1D';light='#B3CBD9';pale='#EEF4F8'
