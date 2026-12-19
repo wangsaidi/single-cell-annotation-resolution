@@ -1,72 +1,144 @@
-# Reproducing the archived comparisons
+# Reproducing the comparisons
 
-For the V49 workbook checks and final figure layouts, start with the [quick start](README.md#v49-companion-code). The commands below describe the archived analyses and earlier figure outputs. The original Figure 1 drawing script uses the Arial and Cambria font files in the Windows Fonts directory. Its optional Visio export also requires a local Visio installation and `python -m pip install pywin32==312` on Windows.
+Start with the [workbook checks](README.md#check-the-workbook). They use saved aggregate counts and do not require the private record archive. The [rendering commands](README.md#render-the-figures) use the figures and sections in the current article. This guide distinguishes those checks from reconstruction of the original records.
 
-The `workflows` directory contains the analysis and drawing scripts for the study. It does not contain the private author archive, source benchmark, prediction records, expression values, manuscript, or publication artwork. The scripts check expected cohort sizes and aggregate results. Some fixed annotations, ordering rules and thresholds are specific to these cohorts.
+Run commands from the code checkout unless a section specifies another directory. The example paths match the [directory layout](README.md#set-up-a-local-copy). Replace the paths with your own if you downloaded the files separately. Keep Python assertions enabled. Use a fresh destination outside the checkout for every run. Install the full dependencies with `python -m pip install -r requirements.txt` before running plotting or archive workflows.
 
-Use the steps below only if you have a local copy of the author archive. The archive remains private. Do not commit it, the staged directory, the plot exports, or any of the regenerated source tables. The scripts work offline once their Python dependencies are installed. They use saved outputs and make no live language model calls.
+## Reviewer inputs
 
-## Setup
+### Workbook
 
-The analysis environment used Python 3.14.4. Run these commands from the repository root with a fresh environment. Replace the archive path with your local file. The destination must be empty or absent and outside the checkout.
+Use the original `Supplementary Tables.xlsx`. Keep all eight sheets together. The checkers locate tables by Excel name, so sorting, removing rows or changing columns can invalidate a comparison. In particular, S7Q uses one-based set indices from S7F. The scripts read the workbook in place and print their results to the terminal.
 
-```shell
-python -m pip install -r requirements.txt
-python -B stage_archive.py /path/to/Author_materials_V8.zip ../annotation-run
-python -B check_tables.py "/path/to/Supplementary Tables.xlsx" --staged ../annotation-run
-python -B supplement.py --book "/path/to/Supplementary Tables.xlsx" --staged ../annotation-run --out ../private-plots
+| Sections | Checks available from the workbook |
+| --- | --- |
+| S1A and S2A | Method and dataset registry coverage |
+| S3A–C | Observed voting errors and conditional minimum errors under different reporting rules |
+| S4B and S4D–N | Population membership, detection fractions and profile summaries by stratum |
+| S5C | Counts of reference types and candidate calls |
+| S6A–C | Name pooling and comparisons of marker inputs |
+| S7A–D and S7H–M | Pair counts, adjusted Rand indices, constrained assignments and pairing statistics |
+| S7F–G and S7Q–T | Complete candidate sets, projections, fold-specific ceilings and calibration |
+| S7N–P | Effects of withholding reference labels and unsupported outputs |
+| S8E–F | Counts and checks for the gate sensitivity analysis |
+
+To obtain the IFNB comparison with individual fold and repeat matrices, run
+
+```sh
+python -X utf8 -B replay_monocytes.py "../Supplementary Tables.xlsx" --details
+```
+
+The replay uses S7F, S7G, S7Q and S7T. It reconstructs each complementary half from count differences. Compare the calculated summaries with S7R and S7S. A retrospective ceiling selects labels with access to the evaluated reference. Calibration selects labels from a separate set of labelled cells within the same fold, conditional on the existing reports. Neither procedure tests transfer to new donors.
+
+### Cluster CSV
+
+For Figure S7, pass `--clusters "../Review inputs/Data S1.csv"` with the workbook. If the two files are together, use `--clusters "../Data S1.csv"`. The CSV has one row per paired cluster and no individual cell records.
+
+| Field | Meaning |
+| --- | --- |
+| `dataset_id`, `cluster` | Together identify one cluster in one dataset |
+| `n_cells` | Number of cells assigned to that cluster |
+| `AICellType`, `GPTCelltype` | Exact returned names, including any punctuation and trailing spaces |
+| `aic_marker_genes`, `gpt_marker_genes` | Ordered marker names separated by the pipe character |
+| `ordered_markers_equal`, `marker_sets_equal` | Equality of the ordered lists and of the unordered sets, respectively |
+| `shared_top10` | Size of the intersection of the two marker sets |
+
+Read the CSV as UTF-8. Preserve the original strings and row values. In particular, avoid opening and resaving the file in an editor that trims spaces or interprets leading punctuation. Figure S7 uses S6C to identify the analysis cohorts by size and checks the marker lists against those totals. The plotting code expects distinct cohort sizes. Use this command to isolate the cluster analysis.
+
+```sh
+python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --clusters "../Review inputs/Data S1.csv" --only S7 --out ../plots-clusters
+```
+
+### Main figure masters
+
+The optional layout step uses eight files from the same original layout set, `Figure_1.pdf` through `Figure_6.pdf`, `Figure_1.svg` and `Figure_1.vsdx`. Run it independently of the workbook with
+
+```sh
+python -X utf8 -B render_v49.py --masters "../Review inputs/masters" --out ../plots-main
+```
+
+These inputs precede the final layout pass. The finished PDFs have different coordinates and text groupings and cannot be substituted. The scripts move existing plot regions and preserve the original data marks. This is a check of presentation. Recomputing the analyses underlying those panels requires the corresponding tables or records. Reviewers without the masters can still run the workbook analyses and reproduce all eight supplementary figures using the workbook and cluster CSV.
+
+## Archived predictions
+
+Only follow this section if you have authorised access to the separate analysis archive. Individual predictions, count matrices and original benchmark inputs are outside this repository. For anonymous review, request any additional material through the editor. Readers can use the lead contact listed in the article. Keep any access restrictions attached to the source records.
+
+### Stage the records
+
+Replace `../author-inputs.zip` with the path to the supplied archive. Do not use a ZIP of the code repository. The loader checks each specified member against `input_manifest.json` before staging it. The checks apply to member contents, so the outer archive may be renamed. Executable Python comes from the checkout. The loader does not execute code supplied in the archive.
+
+```sh
+python -X utf8 -B stage_archive.py "../author-inputs.zip" ../annotation-run
+python -X utf8 -B check_tables.py "../Supplementary Tables.xlsx" --staged ../annotation-run
+```
+
+The second command compares workbook summaries with archived cell records. It matches test identifiers and reference categories across methods and reconstructs voting, pooling and the two assignment objectives. If the archive is available, the staged marker and cluster records can replace `--clusters` with `--staged ../annotation-run` in the Figure S7 command. Use only one source for the cluster records.
+
+### Analyse matched reports
+
+Run from the code checkout after staging.
+
+```sh
+python -X utf8 -B pairing.py --staged ../annotation-run --out ../pairing
+python -X utf8 -B pairing.py --counts ../pairing/counts.csv --out ../pairing-recheck
+python -X utf8 -B check_transfer.py --staged ../annotation-run --out ../transfer
+python -X utf8 -B monocyte_projection.py --staged ../annotation-run
+python -X utf8 -B population_summary.py --pairs ../annotation-run
+python -X utf8 -B subtype_tv.py ../annotation-run
+```
+
+- `pairing.py` computes pair counts from the staged records or repeats the ranking using the aggregate counts file.
+- `check_transfer.py` matches stored outputs, withholds reference labels within folds and checks reciprocal splits.
+- `monocyte_projection.py` uses the matched reference monocytes to compare complete candidate sets with the two membership indicators. It evaluates pooled and fold-specific limits and fallback rules for unseen reports.
+- `population_summary.py` reports changes in monocyte membership. It can also read a CSV with counts in `cells` for each distinct combination of `truth`, `scanvi` and `scsorter`.
+- `subtype_tv.py` checks the binary balanced accuracy ceiling against the total variation identity using exact arithmetic.
+
+### Rebuild archive diagnostics
+
+Run the following two commands from the directory created by the staging step.
+
+```sh
 cd ../annotation-run
+python -X utf8 -B scGate/reproduce.py --tables-only
+python -X utf8 -B src/reanalyse.py
 ```
 
-The second Python command compares the displayed summary measures with the held-out cell records. It matches test IDs and reference categories across methods, reconstructs the pooling of vote labels within each dataset, and checks both objectives from distinct recorded outputs. The third command renders S3–S8. For S7 the staged Figure 5 marker audit supplies the ordered lists. The cluster-level records supply the corresponding names. Keep the archived strings exact.
+The first recomputes the scGate sensitivity tables. The second builds the archive workbook in `output/`, checks cached formulas and compares reconstructed results against saved diagnostics in `checks/`. The archive uses earlier sheet numbering. Use the main checkout's workbook checkers with the current supplement for the manuscript tables.
 
-The supplementary plotting script also accepts a separately provided paired cluster CSV. It needs one row per matched cluster, with columns `dataset_id`, `cluster`, `n_cells`, `AICellType`, `GPTCelltype`, `aic_marker_genes`, `gpt_marker_genes`, `ordered_markers_equal`, `marker_sets_equal` and `shared_top10`. Marker lists use the pipe character as separator. The study-specific cohort sizes identify the dataset in the input audit. Duplicate sizes are rejected.
+| Staged script | Purpose |
+| --- | --- |
+| `src/verify_results.py` | Matched predictions, agreement, voting and assignment constraints |
+| `src/resolution.py` | Relabelling bounds, subtype comparisons and population counts |
+| `src/verify_narrative.py` | Selected numerical contrasts |
+| `scGate/rank_check.py` | Rank and threshold sensitivity before smoothing |
+| `scGate/analyse.py` | Training settings, held-out calls and bounds for incomplete membership information |
 
-The loader verifies the listed inputs against `input_manifest.json` before writing any of them. It copies Python scripts from this checkout. It never runs scripts from the private archive. The file name of the archive may vary. The checks apply to individual members so unrelated editorial changes can be made without updating the manifest. Keep Python assertions enabled for all runs.
+### Earlier drawing workflows
 
-## Numerical checks
-
-From the newly staged directory, run
-
-```shell
-python -B scGate/reproduce.py --tables-only
-python -B src/reanalyse.py
-```
-
-The first command checks the four scGate cohorts and recomputes the sensitivity tables. The second rebuilds the original archive workbook in `output/`, verifies the cached formulas, recomputes agreement, membership and reporting limits, and compares the resulting tables in `checks/` with saved diagnostics. The workbook uses the local template for the earlier tables and the saved tabular inputs for the additional worksheets. The input workbook acts as a reference for the analysis tests. The checks compare paired records within each evaluation subset. This archive workflow retains the older sheet numbering. Pass the current workbook explicitly to the top-level checker for the consolidated tables.
-
-| Script | Function |
-|---|---|
-| `src/verify_results.py` | Paired predictions, reference measurements, ARI, voting errors and label constraints |
-| `src/resolution.py` | Exact relabelling bounds, subtype comparisons and population counts |
-| `src/verify_narrative.py` | Verification of selected numerical comparisons |
-| `scGate/rank_check.py` | Rank and threshold sensitivity before neighbourhood smoothing |
-| `scGate/analyse.py` | Training settings, matched held-out calls and bounds for unknown memberships |
-
-For optional checks against the full original benchmark, set the environment variable `BENCHMARK_ROOT` to the original project's `benchmark/benchmark` directory before running the analysis. Without that external directory, direct checks of source code line ranges, original name keys and full-cohort expression records are skipped. To extract scGate inputs directly from original runs, use a fresh staging directory and run `python -B scGate/reproduce.py --extract /path/to/original/project --tables-only`. That path points to the parent of the first `benchmark` directory.
-
-## Plotting
-
-Each command uses paths relative to the staged directory. The standalone scripts generate local figures and, where relevant, source tables. Result figures use Arial. Verify label spacing after font changes. The separate alignment and collision inspection tools used during editorial review are omitted. The original figure data and checks are retained locally in the author archive.
+These commands also run from the staged directory. They reproduce the archived drawing workflows. For publication layouts use the main figure masters and current workbook as described above.
 
 | Output | Command |
-|---|---|
-| Fig. 1 and method detail | `python -B figures/fig1/src/draw.py` |
-| Fig. 2 | `python -B figures/fig2/draw.py` |
-| Fig. 3 | `python -B figures/fig3/draw.py` |
-| Fig. 4 | `python -B figures/fig4/draw.py` |
-| Fig. 5 | `python -B figures/fig5/draw.py` |
-| Fig. 6 | `python -B figures/fig6/draw.py` |
-| Figs. S1 and S2 | `python -B scGate/reproduce.py` |
+| --- | --- |
+| Figure 1 and method details | `python -X utf8 -B figures/fig1/src/draw.py` |
+| Figures 2–6 | `python -X utf8 -B figures/fig2/draw.py`, replacing `fig2` with the desired figure directory |
+| Figures S1 and S2 | `python -X utf8 -B scGate/reproduce.py` |
 
-The staging step updates the local evidence entries for panels 2a1 and 6b2. Panel 2a1 shows individual and voted errors alongside the two conditional minima. Panel 6b2 shows how much balanced accuracy is lost when accuracy is maximized. Both calculations use `matched_bounds.py` and `resolution.py`. Their intermediate results are saved as `figures/fig2/source_data/A1_voting.csv` and `figures/fig6/source_data/B_objectives.csv`.
+The staging step updates the evidence for panels 2a1 and 6b2 through `matched_bounds.py` and `resolution.py`. Their source tables are `figures/fig2/source_data/A1_voting.csv` and `figures/fig6/source_data/B_objectives.csv`. Figure 1 is schematic and uses the paired marker audit for the cluster example. The original drawing script requires Windows, Arial, Cambria and ReportLab. Optional editable Visio export also requires Microsoft Visio and `pywin32` on Windows. After the Figure 1 drawing step, run from the staged directory
 
-Figure 1 uses the local paired marker audit for the example cluster. The remainder of its geometry is schematic. The script requires Windows, Arial and Cambria fonts, and ReportLab. To export editable Visio documents, install pywin32 and use Windows with the Visio desktop application. From the staged directory run
-
-```shell
+```sh
 cd figures/fig1
-python -B src/visio_export.py temp/Figure_1_scene.json temp/Figure_1.vsdx temp/proof.pdf
-python -B src/visio_export.py temp/Supplementary_method_detail_scene.json temp/methods.vsdx temp/methods.pdf
+python -X utf8 -B src/visio_export.py temp/Figure_1_scene.json temp/Figure_1.vsdx temp/proof.pdf
+python -X utf8 -B src/visio_export.py temp/Supplementary_method_detail_scene.json temp/methods.vsdx temp/methods.pdf
 ```
 
-For figures 2–6, the archived evaluation conditions and layout choices are fixed. Never interpret the conditional ceilings as achieved model accuracy. Counts of separated cell pairs and counts of correctly named cells have different denominators.
+## Expression analysis and original benchmark inputs
+
+Return to the code checkout. The expression comparison requires a separate collection with the original `01_*` and `02_*` directories. Supply the location of that collection instead of the example path.
+
+```sh
+python -X utf8 -B paired_profiles.py --root "../benchmark-collection" --out ../profiles
+```
+
+This step needs the scANVI predictions and fold archives, scSorter predictions and marker archive, the dataset registry and the scCATCH count adapter archive. Supply `--archive PATH` to override the adapter tarball location. The script verifies reconstructed matrix hashes before comparing held-out profiles with training means. Excluding markers from this comparison does not remove all features used to obtain the original annotations.
+
+For additional source checks by the archive diagnostics, set `BENCHMARK_ROOT` to the benchmark collection directory before running the staged analysis. To reconstruct the scGate inputs from the original runs in a fresh staged directory, run `python -X utf8 -B scGate/reproduce.py --extract PROJECT_ROOT --tables-only` there. Replace `PROJECT_ROOT` with the parent of the first `benchmark` directory in the original project.
