@@ -7,12 +7,11 @@ This repository provides code for comparing single-cell annotations, measuring t
 | Available inputs | What you can check |
 | --- | --- |
 | Public code alone | Test the mathematical routines on small examples and compute bounds for your own count matrices. |
-| Code and `Supplementary Tables.xlsx` | Check the reported aggregates, replay the IFNB monocyte comparison and draw Figures S1–S6 and S8. |
-| Workbook and `Data S1.csv` | Draw all eight supplementary figures, including the marker and cluster-name analysis in Figure S7. |
+| Code and `Supplementary Tables.xlsx` | Check the reported aggregates, replay the IFNB monocyte comparison and draw all eight supplementary figures. Table S6E supplies the pairs of cluster names and the ranked markers for Figure S7. |
 | Original vector masters | Apply the final layout to Figures 1–6. This optional step repositions existing artwork. |
 | Separate archived records | Reconstruct matched groups from individual predictions and examine split membership. Expression-profile calculations require the original count collection as well. |
 
-The public checkout contains code and documentation. Obtain the workbook and cluster CSV from the supplementary files supplied with the article or through the review system. For anonymous review, use the files made available through the editorial system. Route missing file requests through the handling editor to preserve anonymity. The [reproduction guide](REPRODUCE.md) lists the inputs for each additional analysis.
+The public checkout contains code and documentation. The supplementary material consists of Supplementary Note (Notes 1–4), Supplementary Figures (Figures S1–S8) and Supplementary Tables (Tables S1–S8). The Excel workbook is the only study input needed to redraw Figures S1–S8. Obtain it from the article or through the review system. For anonymous review, use the files made available through the editorial system. Route missing file requests through the handling editor to preserve anonymity. The [reproduction guide](REPRODUCE.md) lists the inputs for each additional analysis.
 
 ## Set up a local copy
 
@@ -25,7 +24,6 @@ project/
   GitHub/                 code checkout and current working directory
   Supplementary Tables.xlsx
   Review inputs/
-    Data S1.csv           paired cluster records for S7
     masters/              optional original vector inputs
 ```
 
@@ -67,7 +65,7 @@ python -X utf8 -B population_summary.py --book "../Supplementary Tables.xlsx"
 
 | Script | Scope |
 | --- | --- |
-| `check_tables.py` | Checks voting and pooling, changes in population membership, marker detection, pair counts, objective conflicts and the effect of restricting labels. |
+| `check_tables.py` | Checks paired names and marker ranks in S6E, voting and pooling, changes in population membership, marker detection, pair counts, objective conflicts and the effect of restricting labels. |
 | `audit_sensitivity.py` | Reconstructs constrained optima, conditional expectations, pairing statistics and leave-one-out accounting. Checks aggregate expression summaries against the strata used for standardisation. |
 | `verify_v49.py` | Reads named sections across the eight sheets and prints a JSON summary of selected checks. |
 | `replay_monocytes.py` | Recomputes the conditional IFNB comparison from aggregate counts. |
@@ -85,24 +83,23 @@ Install the plotting dependencies. Use a new or empty output directory outside t
 
 ```sh
 python -m pip install -r requirements.txt
-python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --out ../plots-workbook
-python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --clusters "../Review inputs/Data S1.csv" --out ../plots-supplement
+python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --out ../plots-supplement
 ```
 
-The first command after installation skips S7. The second draws S1–S8. Choose either command based on available inputs. Add `--only S3 S4` to request a subset. Outputs include PNGs and PDFs under `figures/` and extracted tables under `source_data/` within the chosen destination. See the [cluster CSV specification](REPRODUCE.md#cluster-csv) for S7.
+The command draws S1–S8. Use `--only S7` to isolate the cluster comparison. The renderer reads [Table S6E](REPRODUCE.md#paired-cluster-records-in-table-s6e) directly, preserving punctuation, trailing spaces and gene order. The output directory contains PNGs and PDFs in `figures/` and the extracted tables in `source_data/`. A missing S6E stops a full run with an error identifying the missing range.
 
 The optional command below also applies the main-figure layouts. It requires the [original masters](REPRODUCE.md#main-figure-masters) used before the layout step.
 
 ```sh
-python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --clusters "../Review inputs/Data S1.csv" --masters "../Review inputs/masters" --out ../plots-all
+python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --masters "../Review inputs/masters" --out ../plots-all
 ```
 
 ### Optional image comparison
 
-If the original Word files are also available, place `Manuscript.docx` and `Supplementary Figures.docx` alongside the workbook. The first command checks the supplementary PNGs present in the output folder. The second requires all fourteen PNGs.
+The first command requires `Supplementary Figures.docx` beside the workbook and checks all eight supplementary PNGs. The second also requires `Manuscript.docx` and checks all fourteen PNGs.
 
 ```sh
-python -X utf8 -B compare_figures.py --docs .. --figures ../plots-supplement/figures
+python -X utf8 -B compare_figures.py --docs .. --figures ../plots-supplement/figures --supplementary
 python -X utf8 -B compare_figures.py --docs .. --figures ../plots-all/figures --all
 ```
 

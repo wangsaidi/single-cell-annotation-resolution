@@ -1,4 +1,4 @@
-"""Reconstruct V49 results from saved aggregate counts in Supplementary Tables.xlsx.
+"""Reconstruct results from saved aggregate counts in Supplementary Tables.xlsx.
 
 Read-only. Excel formula results must be cached. Output is JSON on stdout.
 All differences compare complete AUCell sets minus two subtype indicators.
@@ -18,6 +18,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from resolution import ceilings, collapse
 from table_sections import read_section
+from cluster_records import summary as cluster_summary
 
 
 LABELS = ("CD14 Mono", "CD16 Mono")
@@ -355,7 +356,7 @@ def verify(workbook):
 
     methods = index(rows("S1A"), 1, "S1A")
     registry = index(rows("S2A"), 1, "S2A")
-    require(len(methods) == 27 and len(registry) == 99, "V49 method and registry coverage")
+    require(len(methods) == 27 and len(registry) == 99, "method and registry coverage")
     blocks, pooled = set_counts(rows)
     totals = tuple(map(sum, zip(*blocks.values())))
     return {
@@ -363,6 +364,7 @@ def verify(workbook):
         "S3A_B_C": voting(rows),
         "S4B_F_S5C": populations(rows),
         "S6A_C": naming(rows),
+        "S6E": cluster_summary(workbook),
         "S7D_H": objectives(rows),
         "S7F_G_J": permutation(rows, pooled, totals),
         "S7Q_R": leave_one_out(rows, blocks),
@@ -373,7 +375,7 @@ def verify(workbook):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("workbook", type=Path, help="Path to the V49 supplementary workbook")
+    parser.add_argument("workbook", type=Path, help="Path to the supplementary workbook")
     args = parser.parse_args()
     try:
         wb = openpyxl.load_workbook(args.workbook, read_only=True, data_only=True)

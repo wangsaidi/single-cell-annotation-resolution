@@ -1,6 +1,6 @@
 # Reproducing the comparisons
 
-Start with the [workbook checks](README.md#check-the-workbook). They use saved aggregate counts and do not require the private record archive. The [rendering commands](README.md#render-the-figures) use the figures and sections in the current article. This guide distinguishes those checks from reconstruction of the original records.
+Start with the [workbook checks](README.md#check-the-workbook). They use saved counts and paired cluster records and do not require the private record archive. The [rendering commands](README.md#render-the-figures) use the figures and sections in the current article. This guide distinguishes those checks from reconstruction of the original records.
 
 Run commands from the code checkout unless a section specifies another directory. The example paths match the [directory layout](README.md#set-up-a-local-copy). Replace the paths with your own if you downloaded the files separately. Keep Python assertions enabled. Use a fresh destination outside the checkout for every run. Install the full dependencies with `python -m pip install -r requirements.txt` before running plotting or archive workflows.
 
@@ -16,7 +16,7 @@ Use the original `Supplementary Tables.xlsx`. Keep all eight sheets together. Th
 | S3A–C | Observed voting errors and conditional minimum errors under different reporting rules |
 | S4B and S4D–N | Population membership, detection fractions and profile summaries by stratum |
 | S5C | Counts of reference types and candidate calls |
-| S6A–C | Name pooling and comparisons of marker inputs |
+| S6A–E | Name pooling, reference composition of four IFNB clusters, and paired names and ranked markers for Figure S7 |
 | S7A–D and S7H–M | Pair counts, adjusted Rand indices, constrained assignments and pairing statistics |
 | S7F–G and S7Q–T | Complete candidate sets, projections, fold-specific ceilings and calibration |
 | S7N–P | Effects of withholding reference labels and unsupported outputs |
@@ -30,24 +30,29 @@ python -X utf8 -B replay_monocytes.py "../Supplementary Tables.xlsx" --details
 
 The replay uses S7F, S7G, S7Q and S7T. It reconstructs each complementary half from count differences. Compare the calculated summaries with S7R and S7S. A retrospective ceiling selects labels with access to the evaluated reference. Calibration selects labels from a separate set of labelled cells within the same fold, conditional on the existing reports. Neither procedure tests transfer to new donors.
 
-### Cluster CSV
+### Paired cluster records in Table S6E
 
-For Figure S7, pass `--clusters "../Review inputs/Data S1.csv"` with the workbook. If the two files are together, use `--clusters "../Data S1.csv"`. The CSV has one row per paired cluster and no individual cell records.
+Figure S7 reads the Excel named range `Table_S6E` on sheet `S6_Names` in `Supplementary Tables.xlsx`. Its first row contains the column headings. Each subsequent row represents a cluster shared by the two naming workflows. The table contains no individual cell identifiers.
 
 | Field | Meaning |
 | --- | --- |
 | `dataset_id`, `cluster` | Together identify one cluster in one dataset |
 | `n_cells` | Number of cells assigned to that cluster |
 | `AICellType`, `GPTCelltype` | Exact returned names, including any punctuation and trailing spaces |
+| `AICellType_clusters_per_name`, `GPTCelltype_clusters_per_name` | Number of clusters in this dataset given the same exact name by that workflow |
 | `aic_marker_genes`, `gpt_marker_genes` | Ordered marker names separated by the pipe character |
 | `ordered_markers_equal`, `marker_sets_equal` | Equality of the ordered lists and of the unordered sets, respectively |
 | `shared_top10` | Size of the intersection of the two marker sets |
 
-Read the CSV as UTF-8. Preserve the original strings and row values. In particular, avoid opening and resaving the file in an editor that trims spaces or interprets leading punctuation. Figure S7 uses S6C to identify the analysis cohorts by size and checks the marker lists against those totals. The plotting code expects distinct cohort sizes. Use this command to isolate the cluster analysis.
+Keep the original strings intact. The reader uses dataset IDs from S2A and checks the name groups and cell totals against S6B, marker agreement against S6C, and cluster sizes for the four IFNB examples against S6D. It recomputes the ordered and unordered comparisons from the gene lists. The text value `False` means that the comparison failed.
+
+Run the following command to draw only Figure S7.
 
 ```sh
-python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --clusters "../Review inputs/Data S1.csv" --only S7 --out ../plots-clusters
+python -X utf8 -B render_v49.py --book "../Supplementary Tables.xlsx" --only S7 --out ../plots-clusters
 ```
+
+For legacy input only, `--clusters` can override S6E with a UTF-8 comma-separated file containing the same twelve columns. This option is unnecessary for the supplied workbook.
 
 ### Main figure masters
 
@@ -57,7 +62,7 @@ The optional layout step uses eight files from the same original layout set, `Fi
 python -X utf8 -B render_v49.py --masters "../Review inputs/masters" --out ../plots-main
 ```
 
-These inputs precede the final layout pass. The finished PDFs have different coordinates and text groupings and cannot be substituted. The scripts move existing plot regions and preserve the original data marks. This is a check of presentation. Recomputing the analyses underlying those panels requires the corresponding tables or records. Reviewers without the masters can still run the workbook analyses and reproduce all eight supplementary figures using the workbook and cluster CSV.
+These inputs precede the final layout pass. The finished PDFs have different coordinates and text groupings and cannot be substituted. The scripts move existing plot regions and preserve the original data marks. This is a check of presentation. Recomputing the analyses underlying those panels requires the corresponding tables or records. Reviewers without the masters can still run the workbook analyses and reproduce all eight supplementary figures using the workbook alone.
 
 ## Archived predictions
 
@@ -72,7 +77,7 @@ python -X utf8 -B stage_archive.py "../author-inputs.zip" ../annotation-run
 python -X utf8 -B check_tables.py "../Supplementary Tables.xlsx" --staged ../annotation-run
 ```
 
-The second command compares workbook summaries with archived cell records. It matches test identifiers and reference categories across methods and reconstructs voting, pooling and the two assignment objectives. If the archive is available, the staged marker and cluster records can replace `--clusters` with `--staged ../annotation-run` in the Figure S7 command. Use only one source for the cluster records.
+The second command compares workbook summaries with archived cell records. It matches test identifiers and reference categories across methods and reconstructs voting, pooling and the two assignment objectives. To reconstruct the pairs from the private archive instead of reading Table S6E, add `--staged ../annotation-run` to the Figure S7 command. The two optional overrides, `--clusters` and `--staged`, are mutually exclusive.
 
 ### Analyse matched reports
 

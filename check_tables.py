@@ -9,6 +9,7 @@ from statistics import mean
 
 from resolution import ceilings, collapse
 from table_sections import read_section
+from cluster_records import summary as cluster_summary
 from matched_bounds import read_staged, unique
 
 
@@ -104,6 +105,8 @@ def audit(workbook, staged=None):
         return result
 
     output = {}
+    if "Table_S6E" in workbook.defined_names:
+        output["S6E"] = cluster_summary(workbook)
     # One label per fixed cluster. Observed voting errors and minimum errors differ.
     vote = defaultdict(Counter)
     for r in unique(rows("S3C"), (0, 1)).values():

@@ -1,7 +1,7 @@
 """Render the final layouts using an external workbook and optional author inputs.
 
-The six main layouts use the approved vector masters. S7 requires the paired
-cluster audit. All other supplementary plots use the workbook alone.
+The six main layouts use the approved vector masters. The workbook supplies
+all eight supplementary figures. Figure S7 reads the paired records in Table S6E.
 """
 import argparse
 import csv
@@ -56,7 +56,7 @@ def main():
     p.add_argument("--masters", type=Path, help="Original main vector masters for the final layout pass")
     opt = p.add_mutually_exclusive_group()
     opt.add_argument("--staged", type=Path, help="Directory created by stage_archive.py, for S7")
-    opt.add_argument("--clusters", type=Path, help="Paired 88-cluster audit CSV, for S7")
+    opt.add_argument("--clusters", type=Path, help="Optional legacy CSV override for S7 (default: Table S6E)")
     p.add_argument("--only", nargs="+", choices=PLOTS, help="Limit supplementary figures")
     args = p.parse_args()
     if not __debug__:
@@ -70,8 +70,6 @@ def main():
         p.error("Use an empty or new output directory outside the code tree")
     if args.book and not args.book.is_file():
         p.error("Workbook not found")
-    if args.only and "S7" in args.only and not (args.clusters or args.staged):
-        p.error("S7 requires --staged or --clusters")
     env = dict(os.environ, V49_PLOT_DIR=str(out), MPLBACKEND="Agg")
     if args.masters:
         names = [f"Figure_{i}.pdf" for i in range(1, 7)] + ["Figure_1.svg", "Figure_1.vsdx"]
@@ -88,9 +86,6 @@ def main():
         expected += [str(n) for n in range(1, 7)]
     if args.book:
         wanted = list(dict.fromkeys(args.only or PLOTS))
-        if "S7" in wanted and not (args.clusters or args.staged):
-            wanted.remove("S7")
-            print("Skipping S7. Marker ranks require --staged or --clusters.")
         src = out / "source_data"
         wb = load_workbook(args.book, read_only=True, data_only=True)
         try:

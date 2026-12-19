@@ -1,6 +1,6 @@
 """Render the archived supplemental analyses from a separate workbook.
 
-Figure S7 additionally needs the paired cluster audit or staged source records.
+Figure S7 reads Table S6E unless an alternative source is explicitly specified.
 All calculations run locally. No original model is called.
 """
 from pathlib import Path
@@ -16,24 +16,20 @@ import numpy as np
 import pandas as pd
 from openpyxl import load_workbook
 from table_sections import read_section
+from cluster_records import dataset_names, paired_records
 
 figures = ("S3", "S4", "S5", "S6", "S7", "S8")
 parser = ArgumentParser(description=__doc__)
 parser.add_argument("--book", type=Path, required=True)
 parser.add_argument("--out", type=Path, required=True)
 extra = parser.add_mutually_exclusive_group()
-extra.add_argument("--clusters", type=Path, help="Paired cluster audit CSV for S7")
+extra.add_argument("--clusters", type=Path, help="Optional legacy CSV override for S7 (default: Table S6E)")
 extra.add_argument("--staged", type=Path, help="Directory created by stage_archive.py")
 parser.add_argument("--only", nargs="+", choices=figures)
 parser.add_argument("--source-only", action="store_true", help="Write only aggregate CSVs for the final layouts.")
 args = parser.parse_args()
-has_audit = args.clusters or args.staged
 if not args.only:
-    args.only = [k for k in figures if k != "S7" or has_audit]
-    if not has_audit:
-        print("Omitting S7. To include it, supply --clusters or --staged.")
-if "S7" in args.only and not has_audit:
-    parser.error("S7 requires --clusters or --staged")
+    args.only = list(figures)
 if args.out.resolve().is_relative_to(Path(__file__).resolve().parent):
     parser.error("Choose a private output directory outside the checkout")
 if not __debug__:
@@ -126,6 +122,8 @@ def S6():
 def paired_audit():
     if args.clusters:
         return pd.read_csv(args.clusters, keep_default_na=False)
+    if not args.staged:
+        return pd.DataFrame.from_records(paired_records(w))
     folder = args.staged / "figures" / "fig5" / "data"
     merged = pd.read_csv(folder / "paired_marker_audit.csv", keep_default_na=False)
     calls = pd.read_csv(folder / "cluster_bounds.csv", keep_default_na=False)
@@ -146,18 +144,24 @@ def paired_audit():
 
 def S7():
     x = paired_audit()
-    audit = T("S6C").loc[lambda t: t["Fig. 5"] == "Yes"].set_index("N", verify_integrity=True)
-    dsmap=dict(zip(audit.index,audit.Dataset))
-    x['Dataset']=x.groupby('dataset_id').n_cells.transform('sum').map(dsmap)
+    audit = T("S6C").loc[lambda t: t["Fig. 5"] == "Yes"].set_index("Dataset", verify_integrity=True)
+    if "Table_S2A" in w.defined_names:
+        x["Dataset"] = x["dataset_id"].map(dataset_names(w))
+    else:
+        # Legacy workbooks predate the ID registry and have distinct cohort sizes.
+        by_size = audit.reset_index().set_index("N", verify_integrity=True)["Dataset"]
+        x["Dataset"] = x.groupby("dataset_id").n_cells.transform("sum").map(by_size)
+    assert set(x.Dataset) == set(audit.index)
     ranks=np.zeros((10,11),dtype=int)
-    assert len(x) == audit["Matched groups"].sum() and x.n_cells.sum() == audit.index.to_numpy().sum() and x.Dataset.notna().all()
+    assert len(x) == audit["Matched groups"].sum() and x.n_cells.sum() == audit["N"].sum() and x.Dataset.notna().all()
     for r in x.itertuples():
         left,right=r.aic_marker_genes.split('|'),r.gpt_marker_genes.split('|')
         assert len(set(left))==len(set(right))==10 and len(set(left)&set(right))==r.shared_top10
         for i,g in enumerate(left): ranks[i,right.index(g) if g in right else 10]+=1
     rows=[]
     for ds,g in x.groupby('Dataset'):
-        au=audit.loc[g.n_cells.sum()]
+        au=audit.loc[ds]
+        assert g.n_cells.sum() == au["N"] and len(g) == au["Matched groups"]
         assert g.ordered_markers_equal.sum()==au['Same ordered genes'] and g.marker_sets_equal.sum()==au['Same gene set']
         c=np.zeros(4,dtype=int)
         for i,j in itertools.combinations(g.itertuples(),2):
